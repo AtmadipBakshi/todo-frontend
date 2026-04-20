@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import "./App.css";
 
@@ -23,18 +23,16 @@ function App() {
   /* ================= AUTH ================= */
 
   const signup = async () => {
-    console.log("SIGNUP CLICKED", { email, password });
-
     try {
       const res = await axios.post(`${BASE_URL}/signup`, {
         email,
         password,
       });
 
-      console.log("SIGNUP SUCCESS:", res.data);
+      console.log(res.data);
       showMsg("Account created ✅");
     } catch (err) {
-      console.log("SIGNUP ERROR:", err.response?.data || err.message);
+      console.log(err);
       showMsg("Signup failed ❌");
     }
   };
@@ -55,7 +53,7 @@ function App() {
 
       showMsg("Login success ✅");
     } catch (err) {
-      console.log("LOGIN ERROR:", err.response?.data || err.message);
+      console.log(err);
       showMsg("Login failed ❌");
     }
   };
@@ -67,7 +65,7 @@ function App() {
 
   /* ================= USER ================= */
 
-  const getUser = async () => {
+  const getUser = useCallback(async () => {
     try {
       const res = await axios.get(`${BASE_URL}/me`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -75,14 +73,14 @@ function App() {
 
       setIsPremium(res.data.isPremium);
     } catch (err) {
-      console.log("USER ERROR:", err.response?.data || err.message);
+      console.log(err);
       logout();
     }
-  };
+  }, [token]);
 
   /* ================= TODOS ================= */
 
-  const fetchTodos = async () => {
+  const fetchTodos = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -92,16 +90,14 @@ function App() {
 
       setTodos(res.data);
     } catch (err) {
-      console.log("TODOS ERROR:", err.response?.data || err.message);
+      console.log(err);
       logout();
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
 
   const addTodo = async () => {
-    if (!text.trim()) return;
-
     try {
       const res = await axios.post(
         `${BASE_URL}/todos`,
@@ -114,7 +110,7 @@ function App() {
       setTodos([...todos, res.data]);
       setText("");
     } catch (err) {
-      console.log("ADD TODO ERROR:", err.response?.data || err.message);
+      console.log(err);
     }
   };
 
@@ -126,7 +122,7 @@ function App() {
 
       setTodos(todos.filter((t) => t._id !== id));
     } catch (err) {
-      console.log("DELETE ERROR:", err.response?.data || err.message);
+      console.log(err);
     }
   };
 
@@ -145,7 +141,7 @@ function App() {
       getUser();
       showMsg("Upgraded 🚀");
     } catch (err) {
-      console.log("UPGRADE ERROR:", err.response?.data || err.message);
+      console.log(err);
     }
   };
 
@@ -156,56 +152,43 @@ function App() {
       fetchTodos();
       getUser();
     }
-  }, [token]);
+  }, [token, fetchTodos, getUser]);
 
-  /* ================= LOGIN SCREEN ================= */
+  /* ================= LOGIN UI ================= */
 
   if (!token) {
     return (
-      <div style={{ padding: "20px" }}>
+      <div>
         <h1>Login</h1>
 
-        <input
-          placeholder="email"
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <br />
-
+        <input placeholder="email" onChange={(e) => setEmail(e.target.value)} />
         <input
           placeholder="password"
           type="password"
           onChange={(e) => setPassword(e.target.value)}
         />
-        <br />
 
         <button onClick={login}>Login</button>
         <button onClick={signup}>Signup</button>
-
-        {msg && <p>{msg}</p>}
       </div>
     );
   }
 
-  /* ================= MAIN APP ================= */
+  /* ================= APP ================= */
 
   return (
-    <div style={{ padding: "20px" }}>
+    <div>
       <h1>Todo App</h1>
-
-      {msg && <p>{msg}</p>}
 
       <button onClick={logout}>Logout</button>
       <button onClick={upgrade}>Upgrade</button>
-
-      <p>{isPremium ? "Premium User ⭐" : "Free User"}</p>
-
-      <br />
 
       <input
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="todo"
       />
+
       <button onClick={addTodo}>Add</button>
 
       {loading && <p>Loading...</p>}
