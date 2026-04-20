@@ -107,7 +107,7 @@ function App() {
         }
       );
 
-      setTodos([...todos, res.data]);
+      setTodos((prev) => [...prev, res.data]);
       setText("");
     } catch (err) {
       console.log(err);
@@ -120,7 +120,7 @@ function App() {
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      setTodos(todos.filter((t) => t._id !== id));
+      setTodos((prev) => prev.filter((t) => t._id !== id));
     } catch (err) {
       console.log(err);
     }
@@ -145,14 +145,16 @@ function App() {
     }
   };
 
-  /* ================= EFFECT ================= */
+  /* ================= EFFECT (FIXED FOR VERCEL) ================= */
 
   useEffect(() => {
-    if (token) {
-      fetchTodos();
-      getUser();
-    }
-  }, [token, fetchTodos, getUser]);
+    if (!token) return;
+
+    fetchTodos();
+    getUser();
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
   /* ================= LOGIN UI ================= */
 
@@ -161,7 +163,11 @@ function App() {
       <div>
         <h1>Login</h1>
 
-        <input placeholder="email" onChange={(e) => setEmail(e.target.value)} />
+        <input
+          placeholder="email"
+          onChange={(e) => setEmail(e.target.value)}
+        />
+
         <input
           placeholder="password"
           type="password"
