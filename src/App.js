@@ -66,6 +66,8 @@ function App() {
   /* ================= USER ================= */
 
   const getUser = useCallback(async () => {
+    if (!token) return;
+
     try {
       const res = await axios.get(`${BASE_URL}/me`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -81,6 +83,8 @@ function App() {
   /* ================= TODOS ================= */
 
   const fetchTodos = useCallback(async () => {
+    if (!token) return;
+
     try {
       setLoading(true);
 
@@ -98,6 +102,8 @@ function App() {
   }, [token]);
 
   const addTodo = async () => {
+    if (!text.trim()) return;
+
     try {
       const res = await axios.post(
         `${BASE_URL}/todos`,
@@ -145,66 +151,113 @@ function App() {
     }
   };
 
-  /* ================= EFFECT (FIXED FOR VERCEL) ================= */
+  /* ================= EFFECT ================= */
 
   useEffect(() => {
     if (!token) return;
 
     fetchTodos();
     getUser();
+  }, [token, fetchTodos, getUser]);
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
-
-  /* ================= LOGIN UI ================= */
+  /* ================= LOGIN PAGE ================= */
 
   if (!token) {
     return (
-      <div>
-        <h1>Login</h1>
+      <div className="auth-shell">
+        <div className="auth-card">
 
-        <input
-          placeholder="email"
-          onChange={(e) => setEmail(e.target.value)}
-        />
+          <div className="brand">TODOFLOW</div>
+          <div className="tagline">Organize your life effortlessly</div>
 
-        <input
-          placeholder="password"
-          type="password"
-          onChange={(e) => setPassword(e.target.value)}
-        />
+          <input
+            placeholder="Email"
+            onChange={(e) => setEmail(e.target.value)}
+          />
 
-        <button onClick={login}>Login</button>
-        <button onClick={signup}>Signup</button>
+          <input
+            placeholder="Password"
+            type="password"
+            onChange={(e) => setPassword(e.target.value)}
+          />
+
+          <button className="primary" onClick={login}>
+            Login
+          </button>
+
+          <button className="secondary" onClick={signup}>
+            Signup
+          </button>
+
+        </div>
       </div>
     );
   }
 
-  /* ================= APP ================= */
+  /* ================= MAIN APP ================= */
 
   return (
-    <div>
-      <h1>Todo App</h1>
+    <div className="layout">
 
-      <button onClick={logout}>Logout</button>
-      <button onClick={upgrade}>Upgrade</button>
+      {/* SIDEBAR */}
+      <div className="sidebar">
 
-      <input
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="todo"
-      />
+        <div className="logo">TODOFLOW</div>
 
-      <button onClick={addTodo}>Add</button>
-
-      {loading && <p>Loading...</p>}
-
-      {todos.map((t) => (
-        <div key={t._id}>
-          {t.text}
-          <button onClick={() => deleteTodo(t._id)}>X</button>
+        <div className={`badge ${isPremium ? "premium" : ""}`}>
+          {isPremium ? "Premium User" : "Free User"}
         </div>
-      ))}
+
+        <button className="upgrade" onClick={upgrade}>
+          Upgrade
+        </button>
+
+        <button className="logout" onClick={logout}>
+          Logout
+        </button>
+
+      </div>
+
+      {/* MAIN PANEL */}
+      <div className="main">
+
+        <div className="header">
+          <h1>Your Tasks</h1>
+          <p>Stay productive, stay consistent</p>
+        </div>
+
+        {/* TOAST */}
+        {msg && <div className="toast">{msg}</div>}
+
+        {/* INPUT */}
+        <div className="todo-input">
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Add a new task..."
+          />
+          <button onClick={addTodo}>Add</button>
+        </div>
+
+        {/* LOADING */}
+        {loading && <p className="loading">Loading...</p>}
+
+        {/* EMPTY STATE */}
+        {todos.length === 0 && !loading && (
+          <div className="empty">No tasks yet 🚀</div>
+        )}
+
+        {/* TODOS */}
+        <div className="todo-list">
+          {todos.map((t) => (
+            <div className="todo-card-item" key={t._id}>
+              <span>{t.text}</span>
+              <button onClick={() => deleteTodo(t._id)}>×</button>
+            </div>
+          ))}
+        </div>
+
+      </div>
     </div>
   );
 }
